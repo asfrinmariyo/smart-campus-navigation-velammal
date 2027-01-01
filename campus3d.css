@@ -1,0 +1,35 @@
+.tabs{display:flex;gap:8px;padding:8px 12px;background:#070b1f;border-bottom:1px solid #22d3ee55}
+.tabs button,.c3 button{border:1px solid #22d3ee66;border-radius:999px;padding:8px 14px;background:#131a3acc;color:#e8f6ff;transition:.2s}
+.tabs button:hover,.c3 button:hover{box-shadow:0 0 16px #22d3ee99;transform:translateY(-1px)}
+.tabs button.on,.c3 button.on{background:linear-gradient(90deg,#22d3ee,#8b5cf6);color:#050816;font-weight:700}
+.c3{--bg:#070b1f;--card:#121a3db3;--ink:#eaf2ff;display:flex;height:calc(100vh - 56px);background:radial-gradient(circle at 0 0,#2b1d6b,var(--bg) 55%);color:var(--ink);font-family:"Space Grotesk",Inter,sans-serif;animation:in .4s}
+.c3:not(.dark){--bg:#eef4ff;--card:#ffffffcc;--ink:#14203c;background:linear-gradient(135deg,#dbeafe,#f3e8ff)}
+.c3:not(.dark) button{background:#fff;color:#14203c}
+.c3:not(.dark) button.on{background:linear-gradient(90deg,#67e8f9,#c4b5fd)}
+.c3 aside{width:340px;flex:none;overflow:auto;padding:16px;transition:margin .3s}
+.c3.closed aside{margin-left:-340px;visibility:hidden}
+.c3 h1{font-size:22px;margin:0}
+.c3 label{display:block;margin:12px 0}
+.c3 select,.c3 input{display:block;width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid #8b5cf688;background:var(--card);color:var(--ink)}
+.c3 option{color:#14203c;background:#fff}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.c3 .card,.c3 .panel{border:1px solid transparent;border-radius:18px;padding:14px;margin:12px 0;color:var(--ink);backdrop-filter:blur(16px);background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from var(--a),#22d3ee,#3b82f6,#a855f7,#22d3ee) border-box;box-shadow:0 0 22px #6366f144;animation:spin 6s linear infinite}
+.c3 .panel h2,.c3 .panel p{color:var(--ink)}
+.c3 main{flex:1;min-width:0;position:relative}
+.c3 .stage{position:absolute;inset:0;touch-action:none}
+.c3 .float{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:8px;border-radius:999px;background:var(--card);backdrop-filter:blur(14px);box-shadow:0 0 28px #22d3ee55;white-space:nowrap}
+.c3 .loader{position:absolute;inset:0;display:grid;place-content:center;background:var(--bg);font-size:20px}
+@keyframes spin{to{--a:360deg}}
+@keyframes in{from{opacity:0}}
+@media(max-width:760px){.c3{flex-direction:column;height:auto}.c3 aside{width:auto;order:2}.c3.closed aside{display:none}.c3 main{height:70vh;flex:none}.c3 .float{flex-wrap:wrap;justify-content:center;width:95%;white-space:normal}}
+@media(prefers-reduced-motion:reduce){.c3,.c3 *{animation:none!important;transition:none!important}}
+/* College theme: navy, white, green */
+.tabs{background:#0b2a66}
+.c3,.c3.dark{--bg:#071a42;--card:#0f2a63e6;background:var(--bg)}
+.c3:not(.dark){--bg:#f4f7fc;--card:#fff;--ink:#0b2a66;background:var(--bg)}
+.tabs button.on,.c3 button.on,.c3:not(.dark) button.on{background:#1f8a4c;color:#fff}
+.c3 .card,.c3 .panel{animation:none;background:var(--card);border-color:#1f8a4c;box-shadow:none}
+.c3 button:disabled{opacity:.5}
+.c3 .pad{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:95%}
+.c3 .pad button{touch-action:none;user-select:none;padding:14px}
+.c3 .stage:fullscreen{background:#000}
