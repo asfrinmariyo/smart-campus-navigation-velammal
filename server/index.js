@@ -8,7 +8,7 @@ import { mkdirSync } from "node:fs";
 mkdirSync("data", { recursive: true });
 const db = new DatabaseSync("data/campus.db");
 db.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
-db.prepare("INSERT OR IGNORE INTO kv VALUES ('campus', ?)").run(JSON.stringify(PLACES));
+db.prepare("INSERT OR IGNORE INTO kv VALUES ('campus-3d-v2', ?)").run(JSON.stringify(PLACES));
 const { ADMIN_USER, ADMIN_PASSWORD } = process.env;
 const salt = crypto.randomBytes(16);
 const hash = (s) => crypto.scryptSync(String(s), salt, 32);
@@ -46,7 +46,7 @@ app.put("/api/places", (req, res) => {
   res.json({ saved: req.body.length });
 });
 
-app.get("/api/campus", (req, res) => res.json(JSON.parse(db.prepare("SELECT v FROM kv WHERE k = 'campus'").get().v)));
+app.get("/api/campus", (req, res) => res.json(JSON.parse(db.prepare("SELECT v FROM kv WHERE k = 'campus-3d-v2'").get().v)));
 app.use(express.static(path.resolve("dist")));
 
 app.get(/.*/, (req, res) => {
