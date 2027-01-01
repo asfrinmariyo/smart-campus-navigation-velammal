@@ -7,6 +7,12 @@ import { buildGraph, aStar, length, directions } from "./path.js";
 import { buildCampus } from "./scene.js";
 import "./campus3d.css";
 
+// Fog thins with height, so distant ground softens while rooftops stay clear
+THREE.ShaderChunk.fog_pars_vertex = "#ifdef USE_FOG\nvarying float vFogDepth; varying float vFogY;\n#endif";
+THREE.ShaderChunk.fog_vertex = "#ifdef USE_FOG\nvFogDepth = -mvPosition.z; vFogY = (inverse(viewMatrix) * mvPosition).y;\n#endif";
+THREE.ShaderChunk.fog_pars_fragment = "#ifdef USE_FOG\nuniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying float vFogDepth; varying float vFogY;\n#endif";
+THREE.ShaderChunk.fog_fragment = "#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * (1.0 - 0.7 * clamp(vFogY / 40.0, 0.0, 1.0)));\n#endif";
+
 export default function Campus3D() {
   const host = useRef(), api = useRef({});
   const [places, setPlaces] = useState(PLACES);
@@ -35,14 +41,18 @@ export default function Campus3D() {
     try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
     catch { setError("3D needs WebGL. Use the Street map tab."); return; }
     const el = host.current, scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.5, 2000);
-    scene.background = new THREE.Color(dark ? "#0b1530" : "#a9d6f5");
-    scene.fog = new THREE.Fog(scene.background, 700, 1500);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.shadowMap.enabled = true;
+    const small = matchMedia("(max-width: 760px)").matches;
+    scene.fog = new THREE.Fog(dark ? "#1b2447" : "#cfe2f2", 450, 1300);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.5));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = dark ? 1.15 : 1;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; // the scene is static
     el.appendChild(renderer.domElement);
-    scene.add(new THREE.HemisphereLight("#dcefff", "#5b6b45", dark ? 0.9 : 1.4));
-    const sun = new THREE.DirectionalLight(dark ? "#8aa2ff" : "#fff1d0", dark ? 0.9 : 2.2);
-    sun.position.set(150, 260, 130); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -320, right: 320, top: 320, bottom: -320, far: 800 });
+    scene.add(new THREE.HemisphereLight("#dcefff", "#6b6a4a", dark ? 1.1 : 0.7));
+    const sun = new THREE.DirectionalLight(dark ? "#8aa2ff" : "#ffedc9", dark ? 1.2 : 2.6);
+    sun.position.set(190, 230, 140); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 2048 : 4096);
+    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
+    Object.assign(sun.shadow.camera, { left: -340, right: 340, top: 300, bottom: -300, far: 900 });
     scene.add(sun);
     const meshes = buildCampus(scene, places, dark);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -99,13 +109,15 @@ export default function Campus3D() {
       }
       if (a.pin) a.pin.position.y = a.pinY + Math.sin(clock.elapsedTime * 3) * 1.2;
       if (a.curve) { a.stripes.offset.x -= dt * 2; a.marker.position.copy(a.curve.getPointAt((clock.elapsedTime * 25 / a.curveLength) % 1)); }
+      for (const group of scene.userData.details) group.visible = camera.position.distanceTo(group.parent.position) < 330; // level of detail
       renderer.render(scene, camera);
     });
     setReady(true);
     return () => {
       renderer.setAnimationLoop(null); observer.disconnect(); removeEventListener("keydown", key); removeEventListener("keyup", key);
       controls.dispose();
-      scene.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+      scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const k of ["map", "normalMap", "roughnessMap", "aoMap"]) o.material?.[k]?.dispose(); o.material?.dispose(); });
+      scene.background?.dispose?.();
       renderer.dispose(); renderer.domElement.remove(); api.current = {};
     };
   }, [places, dark]);
@@ -133,8 +145,9 @@ export default function Campus3D() {
     const c = document.createElement("canvas"); c.width = 32; c.height = 4;
     const g = c.getContext("2d"); g.fillStyle = "#0066ff"; g.fillRect(0, 0, 32, 4); g.fillStyle = "#7fd4ff"; g.fillRect(0, 0, 12, 4);
     const stripes = new THREE.CanvasTexture(c); stripes.wrapS = THREE.RepeatWrapping; stripes.repeat.x = curve.getLength() / 8; stripes.colorSpace = THREE.SRGBColorSpace;
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 800, 1.4), new THREE.MeshBasicMaterial({ map: stripes }));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 800, 1.2), new THREE.MeshBasicMaterial({ map: stripes }));
     const marker = new THREE.Mesh(new THREE.SphereGeometry(3), new THREE.MeshBasicMaterial({ color: "#0066ff" }));
+    tube.scale.y = 0.2; tube.position.y = 0.35; // flat ribbon, so it never blocks the walking view
     a.routeGroup.add(tube, marker);
     a.stripes = stripes; a.travel = 0;
     Object.assign(a, { curve, marker, curveLength: curve.getLength() });
