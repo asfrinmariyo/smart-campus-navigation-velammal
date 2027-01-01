@@ -1,25 +1,20 @@
+import { PATHS } from "./campusData.js";
 // Walkway graph and A* search
 const key = (p) => p.join(",");
-export function buildGraph(places) {
+export function buildGraph() {
   const graph = new Map();
-  const link = (a, b) => {
-    for (const [p, q] of [[a, b], [b, a]]) {
+  for (const line of PATHS) line.slice(1).forEach((b, i) => {
+    for (const [p, q] of [[line[i], b], [b, line[i]]]) {
       if (!graph.has(key(p))) graph.set(key(p), { p, next: [] });
       graph.get(key(p)).next.push(key(q));
     }
-  };
-  const rows = [40, 0, -40];
-  for (const z of rows) {
-    const xs = [...new Set([-88, 0, 88, ...places.filter((p) => p.door[1] === z).map((p) => p.door[0])])].sort((a, b) => a - b);
-    xs.slice(1).forEach((x, i) => link([xs[i], z], [x, z]));
-  }
-  for (const x of [-88, 0, 88]) rows.slice(1).forEach((z, i) => link([x, rows[i]], [x, z]));
-  link([0, 80], [0, 40]);
+  });
   return graph;
 }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export function aStar(graph, from, to) {
   const start = key(from), goal = key(to);
+  if (!graph.has(start) || !graph.has(goal)) return [];
   const open = new Set([start]), cost = { [start]: 0 }, came = {};
   const estimate = (k) => cost[k] + dist(graph.get(k).p, to);
   while (open.size) {

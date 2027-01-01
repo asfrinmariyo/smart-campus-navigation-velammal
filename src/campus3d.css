@@ -23,3 +23,13 @@
 @keyframes in{from{opacity:0}}
 @media(max-width:760px){.c3{flex-direction:column;height:auto}.c3 aside{width:auto;order:2}.c3.closed aside{display:none}.c3 main{height:70vh;flex:none}.c3 .float{flex-wrap:wrap;justify-content:center;width:95%;white-space:normal}}
 @media(prefers-reduced-motion:reduce){.c3,.c3 *{animation:none!important;transition:none!important}}
+/* College theme: navy, white, green */
+.tabs{background:#0b2a66}
+.c3,.c3.dark{--bg:#071a42;--card:#0f2a63e6;background:var(--bg)}
+.c3:not(.dark){--bg:#f4f7fc;--card:#fff;--ink:#0b2a66;background:var(--bg)}
+.tabs button.on,.c3 button.on,.c3:not(.dark) button.on{background:#1f8a4c;color:#fff}
+.c3 .card,.c3 .panel{animation:none;background:var(--card);border-color:#1f8a4c;box-shadow:none}
+.c3 button:disabled{opacity:.5}
+.c3 .pad{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:95%}
+.c3 .pad button{touch-action:none;user-select:none;padding:14px}
+.c3 .stage:fullscreen{background:#000}
