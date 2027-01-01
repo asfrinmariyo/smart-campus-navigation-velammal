@@ -48,4 +48,4 @@ app.put("/api/places", (req, res) => {
 app.get("/api/campus", (req, res) => res.json(JSON.parse(db.prepare("SELECT v FROM kv WHERE k = 'campus'").get().v)));
 
 const port = Number(process.env.PORT) || 3001;
-app.listen(port, "127.0.0.1", () => console.log(`API on ${port}${expected ? "" : " (admin login off: set ADMIN_PASSWORD in .env)"}`));
+app.listen(port, "0.0.0.0", () => console.log(`API on ${port}${expected ? "" : " (admin login off: set ADMIN_PASSWORD in .env)"}`));
