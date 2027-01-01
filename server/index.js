@@ -2,7 +2,9 @@ import express from "express";
 import crypto from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { PLACES } from "../src/campusData.js";
+import { mkdirSync } from "node:fs";
 
+mkdirSync("data", { recursive: true });
 const db = new DatabaseSync("data/campus.db");
 db.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
 db.prepare("INSERT OR IGNORE INTO kv VALUES ('campus', ?)").run(JSON.stringify(PLACES));
