@@ -1,3 +1,4 @@
+import path from "node:path";
 import express from "express";
 import crypto from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
