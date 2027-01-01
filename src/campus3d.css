@@ -33,3 +33,9 @@
 .c3 .pad{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:95%}
 .c3 .pad button{touch-action:none;user-select:none;padding:14px}
 .c3 .stage:fullscreen{background:#000}
+
+/* Keep walking HUD above the avatar's lower-screen silhouette. */
+.c3.walking .float{bottom:auto;top:12px;left:12px;transform:none;max-width:calc(100% - 24px);white-space:normal;flex-wrap:wrap;justify-content:flex-start;box-sizing:border-box;z-index:5}
+.c3.walking .pad{bottom:auto;top:76px;left:12px;transform:none;width:auto;max-width:calc(100% - 24px);justify-content:flex-start;z-index:5}
+.c3.walking .pad button{padding:7px 10px}
+@media(max-width:760px){.c3.walking .pad{top:118px}.c3.walking .float button{padding:6px 9px;font-size:12px}}

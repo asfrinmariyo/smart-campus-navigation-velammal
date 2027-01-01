@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import Assistant from "./Assistant.jsx";
+import BuildingInterior from "./BuildingInterior.jsx";
+import { createAvatar } from "./AvatarModels.js";
+import { createCrowd } from "./Crowd.js";
 import { PLACES } from "./campusData.js";
 import { buildGraph, aStar, length, directions } from "./path.js";
 import { buildCampus } from "./scene.js";
@@ -28,6 +31,10 @@ export default function Campus3D() {
   useEffect(() => { fetch("/api/campus").then((r) => r.json()).then((d) => Array.isArray(d) && setPlaces(d)).catch(() => {}); }, []);
 
   const [go, setGo] = useState(false);
+  const [interior, setInterior] = useState(null);
+  const [avatarSlot, setAvatarSlot] = useState("boy");
+  const [avatarRevision, setAvatarRevision] = useState(0);
+  const [thirdPerson, setThirdPerson] = useState(true);
   const target = places.find((p) => p.id === to);
   const path = useMemo(() => {
     if (!go) return [];
@@ -58,11 +65,13 @@ export default function Campus3D() {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true; controls.maxPolarAngle = Math.PI / 2.15;
     const routeGroup = new THREE.Group(); scene.add(routeGroup);
-    Object.assign(api.current, { camera, controls, meshes, routeGroup, keys: {}, yaw: 0 });
+    const avatar = createAvatar(avatarSlot); scene.add(avatar.root);
+    const crowd = createCrowd(scene);
+    Object.assign(api.current, { camera, controls, meshes, routeGroup, keys: {}, yaw: 0, avatar });
 
     const resize = () => { renderer.setSize(el.clientWidth, el.clientHeight); camera.aspect = el.clientWidth / el.clientHeight; camera.updateProjectionMatrix(); };
     const observer = new ResizeObserver(resize); observer.observe(el); resize();
-    const key = (e) => { if (!/INPUT|SELECT/.test(e.target.tagName)) api.current.keys[e.key.toLowerCase()] = e.type === "keydown"; };
+    const key = (e) => { if (document.querySelector(".interior-shell")) return; if (!/INPUT|SELECT/.test(e.target.tagName)) api.current.keys[e.key.toLowerCase()] = e.type === "keydown"; };
     addEventListener("keydown", key); addEventListener("keyup", key);
     let dragX = null;
     let down = null;
@@ -85,6 +94,7 @@ export default function Campus3D() {
       const a = api.current, dt = Math.min(clock.getDelta(), 0.05), k = a.keys;
       if (a.walking) {
         a.yaw += ((k.a || k.arrowleft ? 1 : 0) - (k.d || k.arrowright ? 1 : 0)) * dt * 1.8;
+        if (a.eye) camera.position.copy(a.eye);
         const { x: px, z: pz } = camera.position;
         const step = ((k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0)) * dt * 12;
         camera.position.x -= Math.sin(a.yaw) * step; camera.position.z -= Math.cos(a.yaw) * step;
@@ -98,7 +108,23 @@ export default function Campus3D() {
           const { x, z } = camera.position;
           if (hit(x, z)) camera.position.set(px, 1.8, pz);
         }
+        a.eye = camera.position.clone();
         camera.rotation.set(0, a.yaw, 0, "YXZ");
+        // Camera position is the walking eye; keep a separate avatar at ground level.
+        const moving = !!(k.w || k.s || k.arrowup || k.arrowdown || (a.follow && a.travel < 1));
+        avatar.root.position.set(camera.position.x, 0, camera.position.z);
+        avatar.root.rotation.y = a.yaw;
+        avatar.root.visible = !!a.thirdPerson;
+        avatar.animate(clock.elapsedTime, moving);
+        if (a.thirdPerson) {
+          const back = new THREE.Vector3(Math.sin(a.yaw)*6, 0.65, Math.cos(a.yaw)*6);
+          const eye = camera.position.clone();
+          let fraction = 1;
+          for(let i=1;i<=16;i++){ const t=i/16, x=eye.x+back.x*t,z=eye.z+back.z*t;
+            if(places.some(p=>!["sports","two","four","gate"].includes(p.id)&&Math.abs(x-p.position[0])<p.w/2+.5&&Math.abs(z-p.position[1])<p.d/2+.5)){fraction=(i-1)/16;break;}}
+          camera.position.addScaledVector(back,fraction);
+          camera.lookAt(eye.x - Math.sin(a.yaw)*0.7, 0.85, eye.z - Math.cos(a.yaw)*0.7);
+        }
       } else {
         if (a.intro < 1) {
           a.intro = Math.min(1, a.intro + dt / 4);
@@ -107,6 +133,7 @@ export default function Campus3D() {
         }
         controls.update();
       }
+      crowd.update(dt, a.eye, !!a.walking);
       if (a.pin) a.pin.position.y = a.pinY + Math.sin(clock.elapsedTime * 3) * 1.2;
       if (a.curve) { a.stripes.offset.x -= dt * 2; a.marker.position.copy(a.curve.getPointAt((clock.elapsedTime * 25 / a.curveLength) % 1)); }
       for (const group of scene.userData.details) group.visible = camera.position.distanceTo(group.parent.position) < 330; // level of detail
@@ -114,18 +141,18 @@ export default function Campus3D() {
     });
     setReady(true);
     return () => {
-      renderer.setAnimationLoop(null); observer.disconnect(); removeEventListener("keydown", key); removeEventListener("keyup", key);
+      renderer.setAnimationLoop(null); crowd.dispose(); avatar.dispose(); scene.remove(avatar.root); observer.disconnect(); removeEventListener("keydown", key); removeEventListener("keyup", key);
       controls.dispose();
       scene.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const k of ["map", "normalMap", "roughnessMap", "aoMap"]) o.material?.[k]?.dispose(); o.material?.dispose(); });
       scene.background?.dispose?.();
       renderer.dispose(); renderer.domElement.remove(); api.current = {};
     };
-  }, [places, dark]);
+  }, [places, dark, avatarSlot, avatarRevision]);
 
   useEffect(() => {
     const a = api.current;
     if (!a.camera) return;
-    a.walking = view === "walk"; a.controls.enabled = !a.walking;
+    a.eye = null; a.walking = view === "walk"; a.controls.enabled = !a.walking;
     a.controls.enableRotate = view !== "2d";
     if (a.walking) { a.camera.position.set(target && path.length ? path[0][0] : places[0].door[0], 1.8, path.length ? path[0][1] : places[0].door[1]); a.yaw = Math.PI; return; }
     if (a.intro === undefined) a.intro = view === "3d" && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1;
@@ -133,6 +160,8 @@ export default function Campus3D() {
     a.camera.position.set(0, view === "2d" ? 560 : 300, view === "2d" ? 0.1 : 390);
     a.controls.target.set(0, 0, 0);
   }, [view, places, dark]);
+
+  useEffect(() => { api.current.thirdPerson = thirdPerson; }, [thirdPerson, view, places, dark, avatarSlot, avatarRevision]);
 
   useEffect(() => {
     const a = api.current;
@@ -172,7 +201,7 @@ export default function Campus3D() {
   const options = places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>);
 
   return (
-    <div className={`c3 ${dark ? "dark" : ""} ${open ? "" : "closed"}`}>
+    <div className={`c3 ${view === "walk" ? "walking" : ""} ${dark ? "dark" : ""} ${open ? "" : "closed"}`}>
       <aside>
         <h1>Velammal Engineering College</h1>
         <p>Surapet, Chennai. Layout traced from the campus map, not surveyed.</p>
@@ -180,6 +209,10 @@ export default function Campus3D() {
           <input list="places" placeholder="Start typing a building…" onChange={(e) => { const p = places.find((x) => x.name.toLowerCase() === e.target.value.toLowerCase()); if (p) choose(p.id); }} />
           <datalist id="places">{places.map((p) => <option key={p.id} value={p.name} />)}</datalist>
         </label>
+        <section className="card"><h2>Student avatar</h2>
+          <label>Character <select value={avatarSlot} onChange={e=>setAvatarSlot(e.target.value)}><option value="boy">Boy</option><option value="girl">Girl</option></select></label>
+          <p>Both student models are included. Select a character before walking.</p>
+        </section>
         {view === "walk" && <p>Move with W A S D or arrow keys. Drag to look. Buildings are solid.</p>}
         <Assistant places={places} onPick={(p) => choose(p.id)} />
         <label>Start<select value={from} onChange={(e) => setFrom(e.target.value)}>{options}</select></label>
@@ -189,6 +222,7 @@ export default function Campus3D() {
         {target && (
           <section className="card">
             <h2>{target.name}</h2>
+            {!target.open && target.floorsCount > 0 && <button onClick={() => setInterior(target)}>Explore sample interior</button>}
             <p>{target.description}{target.floorsCount ? ` Floors (unverified): ${target.floorsCount}.` : ""}</p>
             {steps.length > 0 && <>
               <p><b>{Math.round(meters)} m</b>, about {Math.max(1, Math.round(meters / 78))} min walking</p>
@@ -211,11 +245,13 @@ export default function Campus3D() {
         </div>}
         <div className="float">
           <button aria-expanded={open} onClick={() => setOpen(!open)}>☰ Panel</button>
-          {[["3d", "Orbit"], ["2d", "Top-down"], ["walk", "First person"]].map(([id, text]) => <button key={id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{text}</button>)}
+          {[["3d", "Orbit"], ["2d", "Top-down"], ["walk", "Walk mode"]].map(([id, text]) => <button key={id} className={view === id ? "on" : ""} onClick={() => setView(id)}>{text}</button>)}
+          {view === "walk" && <button onClick={()=>setThirdPerson(!thirdPerson)}>{thirdPerson?"First person":"Third person"}</button>}
           <button onClick={() => setDark(!dark)}>{dark ? "Light mode" : "Dark mode"}</button>
           <button onClick={() => document.fullscreenElement ? document.exitFullscreen() : host.current.parentElement.requestFullscreen?.()}>Fullscreen</button>
         </div>
       </main>
+      {interior && <BuildingInterior place={interior} avatarSlot={avatarSlot} onExit={() => setInterior(null)} />}
     </div>
   );
 }

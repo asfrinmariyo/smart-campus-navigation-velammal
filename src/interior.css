@@ -1,0 +1,7 @@
+.interior-shell{position:fixed;inset:0;z-index:1000;background:#142333;color:white;font:14px system-ui,sans-serif}.interior-stage{position:absolute;inset:0;touch-action:none}.interior-stage canvas{display:block}.interior-info,.interior-hint,.interior-exit{position:absolute;background:#10263de8;color:white;border:1px solid #82b9d3;border-radius:10px;padding:12px}.interior-info{top:12px;left:12px;display:grid;gap:4px;pointer-events:none}.interior-info span{font-size:12px}.interior-exit{top:12px;right:12px;cursor:pointer}.interior-hint{bottom:12px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;max-width:85%}@media(max-width:600px){.interior-info{top:58px}.interior-exit{top:8px}.interior-hint{font-size:11px}}
+.interior-pad{position:absolute;bottom:65px;left:50%;transform:translateX(-50%);display:flex;gap:6px}.interior-pad button{touch-action:none;background:#173650;color:white;border:1px solid #82b9d3;border-radius:8px;padding:10px;cursor:pointer}
+.interior-view{position:absolute;top:64px;right:12px;background:#10263de8;color:white;border:1px solid #82b9d3;border-radius:10px;padding:10px;cursor:pointer}@media(max-width:600px){.interior-view{top:112px}}
+
+/* Keep controls away from the follow-camera character. */
+.interior-pad{bottom:auto;top:65px;left:12px;transform:none;flex-wrap:wrap;max-width:calc(100% - 180px)}
+@media(max-width:600px){.interior-pad{top:150px;max-width:calc(100% - 24px)}}

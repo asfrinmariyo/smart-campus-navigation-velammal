@@ -1,0 +1,1 @@
+Outdoor NPCs: four uploaded rigged models follow short walkway segments in Walk mode. Approach within 6 m to see a greeting for 4 seconds. Leave and re-enter range to greet again. NPCs are not added to interiors. No voice or collision avoidance. Models load on first use. Test locally before deployment. Asset licensing remains the uploader’s responsibility.
